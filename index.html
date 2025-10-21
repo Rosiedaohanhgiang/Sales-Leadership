@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trình Bày: Chân Dung Nhà Quản Lý Bán Hàng Ưu Tú</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        :root {
+            --color-orange: #FF9800;
+            --color-green: #009688;
+            --color-blue-light: #5C6BC0;
+            --color-blue-dark: #1a237e;
+        }
+
+        body {
+            font-family: 'Oswald', sans-serif;
+            background-color: #111;
+        }
+
+        .presentation-container {
+            background: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)), url('https://images.unsplash.com/photo-1542744173-8e7e53415bb0?q=80&w=2070&auto=format&fit=crop') no-repeat center center;
+            background-size: cover;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .slide-card {
+            width: 90vw;
+            height: 90vh;
+            max-width: 1280px;
+            max-height: 720px;
+            aspect-ratio: 16 / 9;
+            background-color: #f8f9fa;
+            border-radius: 1rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .slide {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.6s ease-in-out, transform 0.6s ease-in-out;
+            transform: translateX(20px);
+            padding: 3rem 4rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 20pt;
+            text-align: center;
+        }
+
+        .slide.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(0);
+        }
+
+        .slide.inactive-next { transform: translateX(-20px); }
+        .slide.inactive-prev { transform: translateX(20px); }
+        
+        /* Slide Backgrounds */
+        .slide-bg-title { background: linear-gradient(135deg, var(--color-blue-dark) 0%, var(--color-blue-light) 100%); color: white; }
+        .slide-bg-model { background-color: #e9ecef; }
+        .slide-bg-interactive { background: radial-gradient(circle, rgba(230,230,250,1) 0%, rgba(240,240,245,1) 100%); }
+        .slide-bg-summary { background-color: #ffffff; }
+        .slide-bg-quote { background: linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)), url('https://images.unsplash.com/photo-1505682634904-d7c8d95cdc50?q=80&w=2070&auto=format&fit=crop') center/cover; color: white;}
+
+
+        h1, h2, h3 { line-height: 1.2; }
+        h1 { font-size: 3.5rem; }
+        h2 { font-size: 2.5rem; color: var(--color-blue-dark); margin-bottom: 1.5rem; }
+        h3 { font-size: 1.8rem; color: var(--color-orange); margin-bottom: 1rem; }
+        p { margin-bottom: 1rem; line-height: 1.6; }
+        [contenteditable="true"] { outline: 2px solid transparent; transition: outline 0.2s; }
+        [contenteditable="true"]:focus { outline: 2px dashed var(--color-orange); background-color: rgba(255, 152, 0, 0.1); }
+
+        .controls { transition: opacity 0.3s ease; position: absolute; width: 100%; height: 100%; top: 0; left: 0; }
+        .controls.hidden { opacity: 0; pointer-events: none; }
+        
+        .nav-btn { position: absolute; top: 50%; transform: translateY(-50%); background-color: rgba(255,255,255,0.8); color: #333; border-radius: 50%; width: 50px; height: 50px; display: flex; justify-content: center; align-items: center; cursor: pointer; border: none; box-shadow: 0 4px 6px rgba(0,0,0,0.1); z-index: 10; }
+        #prev-btn { left: 1.5%; }
+        #next-btn { right: 1.5%; }
+        
+        .toolbar { position: absolute; bottom: 3%; left: 50%; transform: translateX(-50%); background-color: rgba(255,255,255,0.9); padding: 0.5rem 1rem; border-radius: 999px; display: flex; gap: 1rem; align-items: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1); z-index: 10;}
+        .toolbar button { background: none; border: none; font-size: 1.2rem; cursor: pointer; color: #333; transition: color 0.2s; }
+        .toolbar button:hover { color: var(--color-orange); }
+        .progress-bar { display: flex; gap: 0.5rem; }
+        .progress-dot { width: 12px; height: 12px; background-color: #ccc; border-radius: 50%; cursor: pointer; transition: background-color 0.2s; }
+        .progress-dot.active { background-color: var(--color-orange); }
+        
+        .page-number { position: absolute; bottom: 3%; right: 2%; font-size: 1rem; color: white; text-shadow: 1px 1px 2px black; z-index: 10; }
+        .slide .source { position: absolute; bottom: 1.5rem; left: 1.5rem; font-size: 0.8rem; color: #888; font-style: italic; }
+        .slide-bg-title .source, .slide-bg-quote .source { color: rgba(255,255,255,0.7); }
+        
+        .build-item { opacity: 0; transition: opacity 0.5s ease-in-out; }
+        .build-item.visible { opacity: 1; }
+        
+        #presenter-widget {
+            position: fixed; bottom: 20px; right: 20px; width: 450px; height: 350px; min-width: 300px; min-height: 250px; background-color: rgba(30, 30, 30, 0.95); backdrop-filter: blur(10px); border: 1px solid #555; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); z-index: 1000; color: white; display: none; flex-direction: column; resize: both; overflow: hidden; font-family: sans-serif;
+        }
+        #presenter-widget.visible { display: flex; }
+        #presenter-widget-header {
+            padding: 8px 12px; background-color: rgba(50, 50, 50, 1); cursor: move; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #555;
+        }
+        #presenter-widget-header span { font-weight: bold; }
+        #presenter-widget-header #close-presenter-widget { background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer; line-height: 1; }
+        #presenter-widget-body {
+            padding: 1rem; flex-grow: 1; display: grid; grid-template-rows: auto 1fr; grid-template-columns: 1fr 1fr; gap: 1rem; overflow: hidden;
+        }
+        #presenter-timer { grid-column: 1 / -1; font-size: 1.5rem; text-align: center; padding-bottom: 0.5rem; }
+        #presenter-next-slide, #presenter-notes {
+            background: #222; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column;
+        }
+        #presenter-next-slide h4, #presenter-notes h4 {
+             padding: 0.5rem; background-color: #333; font-size: 0.9rem; text-align: center;
+        }
+        #presenter-next-slide-content { flex-grow: 1; overflow: hidden; border: 1px solid #444; }
+        #presenter-notes-content { flex-grow: 1; padding: 0.8rem; overflow-y: auto; font-size: 0.9rem; line-height: 1.5; }
+        .presenter-clone { width: 100%; height: 100%; transform-origin: top left; background-color: #fff; }
+    </style>
+</head>
+<body>
+
+    <div class="presentation-container">
+        <div class="slide-card">
+            <!-- Slides will be injected here by JS -->
+        </div>
+
+        <div id="controls" class="controls">
+            <button id="prev-btn" class="nav-btn"><i class="fas fa-chevron-left"></i></button>
+            <button id="next-btn" class="nav-btn"><i class="fas fa-chevron-right"></i></button>
+            
+            <div class="toolbar">
+                <button id="fullscreen-btn" title="Toàn màn hình (F)"><i class="fas fa-expand"></i></button>
+                <button id="presenter-mode-btn" title="Chế độ Diễn giả (P)"><i class="fas fa-user-tie"></i></button>
+                <div id="progress-bar" class="progress-bar"></div>
+                <button id="export-current-pdf-btn" title="Xuất Slide (PDF)"><i class="fas fa-file-pdf text-red-600"></i></button>
+                <button id="export-all-html-btn" title="Xuất Toàn Bộ (HTML)"><i class="fas fa-file-code text-blue-600"></i></button>
+            </div>
+            
+            <div class="page-number"><span id="current-slide-num">1</span> / <span id="total-slide-num">1</span></div>
+        </div>
+    </div>
+    
+    <!-- Presenter widget will be created here dynamically -->
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+
+        const slidesData = [
+             // Slide data is complete and remains the same
+            {
+                id: 1, type: 'title', title: 'CHÂN DUNG NHÀ QUẢN LÝ BÁN HÀNG ƯU TÚ', subtitle: 'Lộ trình Xây dựng Năng lực Lãnh đạo trong Kỷ nguyên Số', notes: 'Bắt đầu bằng việc định vị chủ đề. Nhấn mạnh "Lộ trình" và "Kỷ nguyên Số" để thể hiện tính cấu trúc và sự cập nhật.'
+            },
+            {
+                id: 2, type: 'summary', title: 'Hành trình hôm nay của chúng ta sẽ đi qua 5 chặng chính', content: `<ul class="text-left list-decimal pl-8 space-y-4 text-2xl">
+                    <li class="build-item"><b>Tái định nghĩa vai trò:</b> Tại sao cần một tư duy mới?</li>
+                    <li class="build-item"><b>Giải phẫu sự ưu tú:</b> Phân biệt giữa "Tốt" và "Vĩ đại".</li>
+                    <li class="build-item"><b>Quản lý trong vai trò Huấn luyện viên:</b> Năng lực cốt lõi số 1.</li>
+                    <li class="build-item"><b>Quản lý trong vai trò Kiến trúc sư:</b> Xây dựng văn hóa hiệu suất cao.</li>
+                    <li class="build-item"><b>Nhà quản lý được tăng cường:</b> Tận dụng AI và Dữ liệu.</li>
+                </ul>`, notes: 'Cung cấp một lộ trình rõ ràng. Tiết lộ từng phần một để giữ sự tập trung. Mỗi phần là một mảnh ghép của chân dung hoàn chỉnh.'
+            },
+            {
+                id: 3, type: 'title', title: 'Phần 1: TÁI ĐỊNH NGHĨA VAI TRÒ', subtitle: 'Từ Siêu Bán hàng đến Nhà Lãnh đạo Chiến lược', notes: 'Slide chuyển tiếp, thiết lập bối cảnh cho phần đầu tiên. Đặt ra sự đối lập ngay từ đầu.'
+            },
+            {
+                id: 4, type: 'model', title: 'Chúng ta đang đối mặt với một nghịch lý phổ biến và tốn kém', content: 'Thăng chức cho nhân viên bán hàng xuất sắc nhất lại thường là một quyết định thất bại.', image: 'https://images.unsplash.com/photo-1556742044-538253a6c97a?q=80&w=2070&auto=format&fit=crop', source: 'Gallup, "The Managerial Mismatch"', notes: 'Dùng hình ảnh ngã ba đường để thể hiện sự lựa chọn khó khăn và sai lầm tiềm ẩn. Đây là "cái móc" để thu hút sự chú ý.'
+            },
+            {
+                id: 5, type: 'summary', title: 'Kỹ năng làm nên một "Ngôi sao Bán hàng" lại là rào cản khi làm quản lý', content: `<div class="grid grid-cols-2 gap-8 w-full">
+                    <div class="text-center p-6 bg-blue-100 rounded-lg">
+                        <h3 class="font-bold text-blue-800">NGÔI SAO BÁN HÀNG</h3>
+                        <p>Cạnh tranh, độc lập, tập trung vào kết quả cá nhân.</p>
+                        <p class="text-4xl">🏆</p>
+                    </div>
+                    <div class="text-center p-6 bg-red-100 rounded-lg">
+                        <h3 class="font-bold text-red-800">NHÀ QUẢN LÝ</h3>
+                        <p>Vị tha, chiến lược, phát triển người khác, đo lường qua thành công của team.</p>
+                        <p class="text-4xl">🌱</p>
+                    </div>
+                </div>`, source: `Frank V. Cespedes, "Aligning Strategy and Sales"`, notes: 'So sánh trực diện. Sử dụng màu sắc và icon để tạo sự tương phản rõ rệt giữa hai vai trò.'
+            },
+            {
+                id: 6, type: 'summary', title: 'Case Study: "Cái bẫy Siêu Anh hùng"', content: `<div class="text-left w-full space-y-4">
+                    <p><b>Tình huống:</b> Một nhân viên gặp khó khăn với một khách hàng lớn. Quản lý (vốn là cựu best seller) ngay lập tức nhảy vào, trực tiếp xử lý và chốt hợp đồng thành công.</p>
+                    <p class="build-item"><b>Kết quả trước mắt (ĐÚNG ✔️):</b> Công ty có doanh thu. Quản lý cảm thấy mình có giá trị.</p>
+                    <p class="build-item"><b>Hậu quả lâu dài (SAI ❌):</b> Nhân viên mất tự tin, không học được kỹ năng xử lý tình huống khó. Cả đội hình thành tâm lý ỷ lại. Quản lý kiệt sức vì phải "cứu" quá nhiều thương vụ.</p>
+                </div>`, source: 'Concept from "The Coaching Habit"', notes: 'Sử dụng một case study đơn giản, dễ hiểu để minh họa cho lý thuyết. Cấu trúc "Đúng/Sai" giúp làm rõ vấn đề.'
+            },
+            {
+                id: 7, type: 'model', title: 'Sự chuyển đổi tư duy nền tảng: Đo lường thành công của bạn qua người khác', content: 'Mục tiêu chính của bạn không còn là bán hàng, mà là kiến tạo những người bán hàng thành công.', image: 'https://images.unsplash.com/photo-1521791136064-7986c2920216?q=80&w=2070&auto=format&fit=crop', notes: 'Một slide thông điệp cốt lõi. Hình ảnh một người coach đang hướng dẫn đội ngũ. Đây là tuyên ngôn cho vai trò mới.'
+            },
+            
+            // Phần 2: Giải phẫu sự ưu tú
+            {
+                id: 8, type: 'title', title: 'Phần 2: GIẢI PHẪU SỰ ƯU TÚ', subtitle: 'Ma trận Năng lực của Nhà Quản lý Bán hàng Hiện đại', notes: 'Chuyển sang phần 2. "Giải phẫu" và "Ma trận" gợi lên sự phân tích sâu và có cấu trúc.'
+            },
+            {
+                id: 9, type: 'interactive', title: 'Không phải mọi nhà quản lý đều được tạo ra như nhau', content: `
+                <div class="w-full h-full flex items-center justify-center p-4">
+                    <div class="grid grid-cols-2 grid-rows-2 gap-2 w-full max-w-4xl mx-auto aspect-video">
+                        <div class="build-item row-start-2 border-r border-b border-gray-400 p-4 flex flex-col justify-center items-center">
+                            <h3 class="font-bold">Người Giám sát</h3>
+                            <p class="text-lg">Tập trung vào quy trình, phản ứng với vấn đề.</p>
+                        </div>
+                        <div class="build-item row-start-2 col-start-2 border-b border-gray-400 p-4 flex flex-col justify-center items-center">
+                            <h3 class="font-bold text-green-700">Người Kiến tạo</h3>
+                            <p class="text-lg">Chủ động xây dựng hệ thống, tập trung vào quy trình.</p>
+                        </div>
+                        <div class="build-item border-r border-gray-400 p-4 flex flex-col justify-center items-center">
+                             <h3 class="font-bold">Người Cổ vũ</h3>
+                            <p class="text-lg">Tập trung vào con người, phản ứng với cảm xúc.</p>
+                        </div>
+                        <div class="build-item bg-green-200 border-green-500 border-4 rounded-xl p-4 flex flex-col justify-center items-center">
+                            <h3 class="font-bold text-green-800">NHÀ LÃNH ĐẠO ƯU TÚ</h3>
+                            <p class="text-lg">Chủ động phát triển con người, kiến tạo văn hóa.</p>
+                        </div>
+                    </div>
+                </div>`, source: 'Adapted from various leadership models', notes: 'Sử dụng ma trận 2x2 để trực quan hóa các hình mẫu quản lý. Tiết lộ từng góc phần tư, và làm nổi bật "Nhà lãnh đạo ưu tú" cuối cùng.'
+            },
+            {
+                id: 10, type: 'summary', title: 'Case Study: Đối mặt với sụt giảm doanh số', content: `<div class="grid grid-cols-2 gap-8 w-full text-left">
+                    <div>
+                        <h3 class="font-bold text-blue-800">Quản lý A (Người Giám sát)</h3>
+                        <p class="build-item"><b>Hành động:</b> Yêu cầu báo cáo chi tiết, tăng số lượng cuộc gọi bắt buộc mỗi ngày.</p>
+                        <p class="build-item"><b>Kết quả:</b> Team mệt mỏi, áp lực. Doanh số có thể tăng nhẹ tạm thời nhưng tinh thần giảm sút.</p>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-green-800">Quản lý B (Nhà Lãnh đạo Ưu tú)</h3>
+                        <p class="build-item"><b>Hành động:</b> Tổ chức họp 1:1, đi cùng nhân viên trong các cuộc gọi, phát hiện ra đối thủ có tính năng mới. Tổ chức buổi đào tạo phản biện sản phẩm.</p>
+                        <p class="build-item"><b>Kết quả:</b> Team tự tin hơn, có kỹ năng mới, doanh số phục hồi bền vững. Năng lực đội ngũ tăng lên.</p>
+                    </div>
+                </div>`, notes: 'So sánh cách tiếp cận của hai hình mẫu quản lý trong cùng một tình huống. Làm rõ sự khác biệt giữa quản lý "công việc" và lãnh đạo "con người".'
+            },
+            
+            // Phần 3: Quản lý trong vai trò Huấn luyện viên
+            {
+                id: 11, type: 'title', title: 'Phần 3: QUẢN LÝ TRONG VAI TRÒ HUẤN LUYỆN VIÊN', subtitle: 'Năng lực Số 1: Biến tiềm năng thành hiệu suất', notes: 'Nhấn mạnh đây là năng lực quan trọng nhất. "Biến tiềm năng thành hiệu suất" là một thông điệp mạnh mẽ.'
+            },
+            {
+                id: 12, type: 'model', title: 'Dừng việc "ra chỉ thị", bắt đầu "đặt câu hỏi"', content: 'Huấn luyện không phải là dạy, mà là giúp người khác tự học.', image: 'https://images.unsplash.com/photo-1552664730-d307ca884978?q=80&w=2070&auto=format&fit=crop', source: 'Sir John Whitmore', notes: 'Một trích dẫn kinh điển để định nghĩa lại vai trò huấn luyện. Hình ảnh một buổi làm việc cộng tác, không phải chỉ thị từ trên xuống.'
+            },
+            {
+                id: 13, type: 'interactive', title: 'Công cụ: Mô hình Huấn luyện G.R.O.W', content: `<div class="grid grid-cols-4 gap-4 w-full text-center">
+                    <div class="build-item p-4 bg-gray-100 rounded-lg">
+                        <p class="text-6xl mb-2">🎯</p>
+                        <h3 class="font-bold">GOAL</h3>
+                        <p class="text-lg">Mục tiêu bạn muốn đạt được là gì?</p>
+                    </div>
+                    <div class="build-item p-4 bg-gray-100 rounded-lg">
+                        <p class="text-6xl mb-2">🗺️</p>
+                        <h3 class="font-bold">REALITY</h3>
+                        <p class="text-lg">Thực tế hiện tại đang diễn ra là gì?</p>
+                    </div>
+                    <div class="build-item p-4 bg-gray-100 rounded-lg">
+                        <p class="text-6xl mb-2">💡</p>
+                        <h3 class="font-bold">OPTIONS</h3>
+                        <p class="text-lg">Bạn có những lựa chọn nào?</p>
+                    </div>
+                    <div class="build-item p-4 bg-gray-100 rounded-lg">
+                        <p class="text-6xl mb-2">✔️</p>
+                        <h3 class="font-bold">WILL</h3>
+                        <p class="text-lg">Bạn sẽ làm gì?</p>
+                    </div>
+                </div>`, source: 'Mô hình G.R.O.W của Sir John Whitmore', notes: 'Trực quan hóa mô hình GROW. Sử dụng icon và câu hỏi định hướng cho mỗi bước. Tiết lộ từng phần để giải thích.'
+            },
+            {
+                id: 14, type: 'summary', title: 'Minh họa: Áp dụng GROW với nhân viên "hụt deal"', content: `<ul class="text-left text-xl space-y-2 w-full">
+                    <li><b class="text-blue-700">Thay vì hỏi:</b> "Tại sao lại mất hợp đồng đó?" (Tập trung vào quá khứ)</li>
+                    <li class="build-item"><b class="text-green-700">G - GOAL:</b> "Với những khách hàng tương tự sắp tới, kết quả lý tưởng em muốn là gì?"</li>
+                    <li class="build-item"><b class="text-green-700">R - REALITY:</b> "Chính xác thì điều gì đã xảy ra trong cuộc gặp vừa rồi?"</li>
+                    <li class="build-item"><b class="text-green-700">O - OPTIONS:</b> "Nếu có thể làm lại, em sẽ thử cách nào khác? Còn cách nào nữa không?"</li>
+                    <li class="build-item"><b class="text-green-700">W - WILL:</b> "Vậy, cam kết cụ thể của em cho lần tới là gì? Anh có thể hỗ trợ gì?"</li>
+                </ul>`, notes: 'Cung cấp một kịch bản thực tế, so sánh cách hỏi cũ và cách áp dụng mô hình GROW. Điều này làm cho lý thuyết trở nên cực kỳ hữu dụng.'
+            },
+
+            // Phần 4: Quản lý trong vai trò Kiến trúc sư
+            {
+                id: 15, type: 'title', title: 'Phần 4: QUẢN LÝ TRONG VAI TRÒ KIẾN TRÚC SƯ', subtitle: 'Thiết kế một cỗ máy bán hàng hiệu suất cao', notes: 'Sử dụng ẩn dụ "Kiến trúc sư" và "Cỗ máy" để nói về việc xây dựng hệ thống và quy trình.'
+            },
+            {
+                id: 16, type: 'interactive', title: '3 Trụ cột của một Đội ngũ Bán hàng Vững mạnh', content: `<div class="grid grid-cols-3 gap-8 w-full text-center">
+                    <div class="build-item p-4">
+                        <p class="text-6xl mb-2">📜</p>
+                        <h3 class="font-bold">Sự Rõ ràng</h3>
+                        <p class="text-lg">Mọi người biết đích đến và cách đo lường.</p>
+                    </div>
+                    <div class="build-item p-4">
+                        <p class="text-6xl mb-2">⚙️</p>
+                        <h3 class="font-bold">Hệ thống</h3>
+                        <p class="text-lg">Quy trình và công cụ hỗ trợ để thành công.</p>
+                    </div>
+                    <div class="build-item p-4">
+                        <p class="text-6xl mb-2">🎉</p>
+                        <h3 class="font-bold">Nghi thức</h3>
+                        <p class="text-lg">Các thói quen tạo nên văn hóa chiến thắng.</p>
+                    </div>
+                </div>`, notes: 'Giới thiệu 3 trụ cột. Icon giúp ghi nhớ. Đây là framework cho cả phần này.'
+            },
+            {
+                id: 17, type: 'summary', title: 'Công cụ thực hành của Kiến trúc sư', content: `<div class="w-full text-left grid grid-cols-3 gap-4 text-lg">
+                    <div class="p-4 bg-gray-50 rounded">
+                        <h3 class="font-bold">📜 Sự Rõ ràng</h3>
+                        <ul class="list-disc pl-5 build-item">
+                            <li>Bảng mô tả công việc theo kết quả.</li>
+                            <li>Bảng điểm KPI dẫn dắt (leading) và kết quả (lagging).</li>
+                            <li>Bản đồ hành trình khách hàng.</li>
+                        </ul>
+                    </div>
+                     <div class="p-4 bg-gray-50 rounded">
+                        <h3 class="font-bold">⚙️ Hệ thống</h3>
+                        <ul class="list-disc pl-5 build-item">
+                            <li>Quy trình bán hàng 5 bước chuẩn.</li>
+                            <li>Playbook xử lý từ chối.</li>
+                            <li>Quy tắc cập nhật CRM "dưới 3 phút".</li>
+                        </ul>
+                    </div>
+                     <div class="p-4 bg-gray-50 rounded">
+                        <h3 class="font-bold">🎉 Nghi thức</h3>
+                        <ul class="list-disc pl-5 build-item">
+                            <li> Họp đầu tuần 15 phút (stand-up).</li>
+                            <li>"Win of the Week" vào chiều thứ 6.</li>
+                            <li>Đánh giá hiệu suất hàng quý.</li>
+                        </ul>
+                    </div>
+                </div>`, notes: 'Cung cấp các ví dụ cụ thể, các công cụ mà quản lý có thể áp dụng ngay cho từng trụ cột.'
+            },
+
+            // Phần 5: Nhà quản lý được tăng cường
+            {
+                id: 18, type: 'title', title: 'Phần 5: NHÀ QUẢN LÝ ĐƯỢC TĂNG CƯỜNG', subtitle: 'Tận dụng Dữ liệu và AI để nâng tầm lãnh đạo', notes: 'Phần cuối cùng, hướng về tương lai.'
+            },
+            {
+                id: 19, type: 'model', title: 'AI không thay thế nhà quản lý, nó giải phóng họ', content: 'AI đảm nhận việc phân tích, bạn tập trung vào việc phát triển con người.', image: 'https://images.unsplash.com/photo-1677756119517-756a188d2d94?q=80&w=2070&auto=format&fit=crop', notes: 'Một thông điệp trấn an và định vị vai trò của AI như một công cụ hỗ trợ, không phải là đối thủ. Hình ảnh công nghệ và con người kết hợp.'
+            },
+            {
+                 id: 20, type: 'interactive', title: '3 Cách AI đang "Tăng cường" cho Nhà Quản lý Bán hàng', content: `<div class="grid grid-cols-3 gap-8 w-full text-center">
+                    <div class="build-item p-4">
+                        <p class="text-6xl mb-2">🤖</p>
+                        <h3 class="font-bold">Trợ lý Huấn luyện</h3>
+                        <p class="text-lg">Tự động phân tích cuộc gọi, gợi ý các điểm cần coaching.</p>
+                    </div>
+                    <div class="build-item p-4">
+                        <p class="text-6xl mb-2">📈</p>
+                        <h3 class="font-bold">Nhà Tiên tri Dữ liệu</h3>
+                        <p class="text-lg">Dự báo xác suất thành công của deal, cảnh báo rủi ro.</p>
+                    </div>
+                    <div class="build-item p-4">
+                        <p class="text-6xl mb-2">⏳</p>
+                        <h3 class="font-bold">Người Giải phóng Thời gian</h3>
+                        <p class="text-lg">Tự động hóa báo cáo, tóm tắt email, giải phóng thời gian cho việc quản lý.</p>
+                    </div>
+                </div>`, source: 'Gartner, "The Future of Sales"', notes: 'Ba ứng dụng cụ thể và thực tế của AI. Giúp người nghe hiểu rõ giá trị thay vì cảm thấy mơ hồ.'
+            },
+
+            // Tổng kết
+            {
+                id: 21, type: 'quote', title: 'Từ Người Quản lý đến Người Nhân bản Thành công', content: '"Vai trò của một nhà lãnh đạo vĩ đại không phải là tạo ra nhiều người theo sau, mà là tạo ra nhiều nhà lãnh đạo hơn." - Tom Peters', notes: 'Một câu trích dẫn mạnh mẽ để tóm kết lại toàn bộ tinh thần của bài chia sẻ.'
+            },
+            {
+                id: 22, type: 'title', title: 'CẢM ƠN & HỎI ĐÁP', subtitle: 'Hãy bắt đầu hành trình trở thành nhà lãnh đạo bán hàng ưu tú ngay hôm nay.', notes: 'Slide cuối cùng. Kêu gọi hành động và mở ra phần thảo luận.'
+            },
+        ];
+
+        // Core variables
+        const slideCard = document.querySelector('.slide-card');
+        const controlsContainer = document.getElementById('controls');
+        const progressBar = document.getElementById('progress-bar');
+        const currentSlideNumEl = document.getElementById('current-slide-num');
+        const totalSlideNumEl = document.getElementById('total-slide-num');
+        const exportCurrentPdfBtn = document.getElementById('export-current-pdf-btn');
+        const exportAllHtmlBtn = document.getElementById('export-all-html-btn');
+        const fullscreenBtn = document.getElementById('fullscreen-btn');
+        
+        let currentSlide = 0;
+        let presenterWidget = null;
+        let timerInterval = null;
+        let seconds = 0;
+        const { jsPDF } = window.jspdf;
+
+        // --- REFACTORED NAVIGATION LOGIC ---
+
+        function revealNextBuildItem() {
+            const currentSlideEl = document.querySelector('.slide.active');
+            if (!currentSlideEl) return false;
+            
+            const buildItems = currentSlideEl.querySelectorAll('.build-item');
+            const visibleItems = currentSlideEl.querySelectorAll('.build-item.visible');
+
+            if (visibleItems.length < buildItems.length) {
+                buildItems[visibleItems.length].classList.add('visible');
+                if (presenterWidget) updatePresenterWidget();
+                return true; // An item was revealed
+            }
+            return false; // No more items to reveal
+        }
+
+        function next() {
+            if (revealNextBuildItem()) { return; }
+            if (currentSlide < slidesData.length - 1) {
+                goToSlide(currentSlide + 1, 'next');
+            }
+        }
+
+        function prev() {
+            if (currentSlide > 0) {
+                goToSlide(currentSlide - 1, 'prev');
+            }
+        }
+
+        function goToSlide(newIndex, direction = '') {
+            if (newIndex < 0 || newIndex >= slidesData.length) return;
+
+            const oldSlideEl = document.querySelector('.slide.active');
+            const newSlideEl = document.querySelector(`#slide-${slidesData[newIndex].id}`);
+            
+            if (direction === 'prev') {
+                 newSlideEl.querySelectorAll('.build-item').forEach(item => item.classList.add('visible'));
+            } else { 
+                 newSlideEl.querySelectorAll('.build-item').forEach(item => item.classList.remove('visible'));
+            }
+            
+            document.querySelector('.progress-dot.active')?.classList.remove('active');
+            
+            if (oldSlideEl) {
+                oldSlideEl.classList.remove('active');
+                 if (direction === 'next') oldSlideEl.classList.add('inactive-next');
+                 else if (direction === 'prev') oldSlideEl.classList.add('inactive-prev');
+                
+                setTimeout(() => {
+                     oldSlideEl.classList.remove('inactive-next', 'inactive-prev');
+                }, 600);
+            }
+            
+            currentSlide = newIndex;
+            newSlideEl.classList.add('active');
+            document.querySelector(`.progress-dot[data-slide='${currentSlide}']`)?.classList.add('active');
+            currentSlideNumEl.textContent = currentSlide + 1;
+            
+            if (presenterWidget) updatePresenterWidget();
+        }
+
+        // --- Other Functions ---
+
+        function createSlides() {
+            slidesData.forEach((slide, index) => {
+                const slideEl = document.createElement('div');
+                slideEl.className = `slide slide-bg-${slide.type}`;
+                slideEl.id = `slide-${slide.id}`;
+                slideEl.dataset.notes = slide.notes || "Không có ghi chú cho slide này.";
+
+                let contentHTML = '';
+                if (slide.title) {
+                    contentHTML += `<h1 contenteditable="true" class="${slide.type === 'title' || slide.type === 'quote' ? 'text-6xl' : 'text-4xl'} font-bold mb-4">${slide.title}</h1>`;
+                }
+                if (slide.subtitle) {
+                    contentHTML += `<p contenteditable="true" class="text-2xl opacity-80">${slide.subtitle}</p>`;
+                }
+                if (slide.content) {
+                    const contentClass = slide.type === 'quote' ? 'text-3xl italic mt-8' : 'mt-8 w-full';
+                    contentHTML += `<div class="${contentClass}">${slide.content}</div>`;
+                }
+                if (slide.image) {
+                    slideEl.style.backgroundImage = `linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('${slide.image}')`;
+                    slideEl.style.backgroundSize = 'cover';
+                    slideEl.style.color = 'white';
+                }
+                if (slide.source) {
+                    contentHTML += `<p class="source" contenteditable="true">${slide.source}</p>`;
+                }
+                
+                slideEl.innerHTML = contentHTML;
+                slideCard.appendChild(slideEl);
+
+                const dot = document.createElement('div');
+                dot.className = 'progress-dot';
+                dot.dataset.slide = index;
+                progressBar.appendChild(dot);
+            });
+            totalSlideNumEl.textContent = slidesData.length;
+        }
+
+        function createPresenterWidget() {
+            if (document.getElementById('presenter-widget')) return;
+            const widget = document.createElement('div');
+            widget.id = 'presenter-widget';
+            widget.innerHTML = `
+                <div id="presenter-widget-header">
+                    <span>Chế độ Diễn giả</span>
+                    <button id="close-presenter-widget">&times;</button>
+                </div>
+                <div id="presenter-widget-body">
+                    <div id="presenter-timer">00:00:00</div>
+                    <div id="presenter-next-slide">
+                        <h4>SLIDE TIẾP THEO</h4>
+                        <div id="presenter-next-slide-content"></div>
+                    </div>
+                    <div id="presenter-notes">
+                         <h4>GHI CHÚ</h4>
+                        <div id="presenter-notes-content"></div>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(widget);
+            presenterWidget = widget;
+            const header = document.getElementById('presenter-widget-header');
+            let isDragging = false;
+            let offsetX, offsetY;
+            header.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                offsetX = e.clientX - widget.offsetLeft;
+                offsetY = e.clientY - widget.offsetTop;
+                widget.style.userSelect = 'none';
+            });
+            document.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                widget.style.left = `${e.clientX - offsetX}px`;
+                widget.style.top = `${e.clientY - offsetY}px`;
+            });
+            document.addEventListener('mouseup', () => {
+                isDragging = false;
+                 widget.style.userSelect = 'auto';
+            });
+            document.getElementById('close-presenter-widget').addEventListener('click', togglePresenterWidget);
+        }
+
+        function togglePresenterWidget() {
+            if (!presenterWidget) createPresenterWidget();
+            const isVisible = presenterWidget.classList.toggle('visible');
+            if (isVisible) {
+                startTimer();
+                updatePresenterWidget();
+            } else {
+                clearInterval(timerInterval);
+            }
+        }
+        
+        function updatePresenterWidget() {
+            if (!presenterWidget || !presenterWidget.classList.contains('visible')) return;
+            const nextSlideIndex = currentSlide < slidesData.length - 1 ? currentSlide + 1 : currentSlide;
+            const nextSlideData = slidesData[nextSlideIndex];
+            const nextSlideEl = document.querySelector(`#slide-${nextSlideData.id}`);
+            const cloneSlide = (targetEl, container) => {
+                if (!targetEl || !container) return;
+                const clone = targetEl.cloneNode(true);
+                clone.className = `presenter-clone ${targetEl.className}`;
+                clone.style.position = 'static';
+                clone.style.transform = 'none';
+                clone.style.fontSize = '10pt';
+                clone.querySelectorAll('.build-item').forEach(item => item.classList.add('visible'));
+                container.innerHTML = '';
+                container.appendChild(clone);
+                const scale = Math.min(container.clientWidth / (slideCard.offsetWidth), container.clientHeight / (slideCard.offsetHeight));
+                clone.style.transform = `scale(${scale})`;
+            };
+            const nextPresenterContainer = document.getElementById('presenter-next-slide-content');
+            if (currentSlide < slidesData.length - 1) {
+                 cloneSlide(nextSlideEl, nextPresenterContainer);
+            } else {
+                 nextPresenterContainer.innerHTML = '<div class="flex items-center justify-center h-full p-4 text-center">Kết thúc bài trình bày.</div>';
+            }
+            const currentSlideEl = document.querySelector(`#slide-${slidesData[currentSlide].id}`);
+            document.getElementById('presenter-notes-content').textContent = currentSlideEl.dataset.notes;
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            seconds = 0;
+            const timerEl = document.getElementById('presenter-timer');
+            timerInterval = setInterval(() => {
+                seconds++;
+                const h = Math.floor(seconds / 3600).toString().padStart(2, '0');
+                const m = Math.floor((seconds % 3600) / 60).toString().padStart(2, '0');
+                const s = (seconds % 60).toString().padStart(2, '0');
+                if (timerEl) timerEl.textContent = `${h}:${m}:${s}`;
+            }, 1000);
+        }
+        
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    alert(`Không thể chuyển sang chế độ toàn màn hình: ${err.message}`);
+                });
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+
+        exportCurrentPdfBtn.addEventListener('click', async () => {
+            const btn = exportCurrentPdfBtn;
+            const originalIcon = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i>`;
+            const slideToExport = document.querySelector('.slide.active');
+            try {
+                const canvas = await html2canvas(slideToExport, { scale: 2 });
+                const imgData = canvas.toDataURL('image/png');
+                const pdf = new jsPDF({ orientation: 'landscape', unit: 'px', format: [canvas.width, canvas.height] });
+                pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
+                pdf.save(`slide-${currentSlide + 1}.pdf`);
+            } catch (error) {
+                console.error("Error exporting to PDF:", error);
+                alert("Đã xảy ra lỗi khi xuất PDF.");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalIcon;
+            }
+        });
+
+        exportAllHtmlBtn.addEventListener('click', () => {
+             const presentationHTML = `
+                <!DOCTYPE html>
+                <html lang="vi">
+                <head>${document.head.innerHTML.replace('<script', '<script defer')}</head>
+                <body>
+                    <div class="presentation-container">
+                        <div class="slide-card">${slideCard.innerHTML}</div>
+                    </div>
+                    <style> .controls { display: none !important; } </style>
+                </body>
+                </html>
+             `;
+            const blob = new Blob([presentationHTML], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'presentation.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        });
+
+        // Event Listeners
+        document.getElementById('next-btn').addEventListener('click', next);
+        document.getElementById('prev-btn').addEventListener('click', prev);
+        document.getElementById('presenter-mode-btn').addEventListener('click', togglePresenterWidget);
+        fullscreenBtn.addEventListener('click', toggleFullScreen);
+        
+        document.addEventListener('fullscreenchange', () => {
+            const icon = fullscreenBtn.querySelector('i');
+            if (document.fullscreenElement) {
+                icon.classList.remove('fa-expand');
+                icon.classList.add('fa-compress');
+            } else {
+                icon.classList.remove('fa-compress');
+                icon.classList.add('fa-expand');
+            }
+        });
+        
+        progressBar.addEventListener('click', (e) => {
+            if (e.target.matches('.progress-dot')) {
+                const index = parseInt(e.target.dataset.slide, 10);
+                goToSlide(index);
+            }
+        });
+        
+        document.addEventListener('keydown', (e) => {
+            if (e.target.isContentEditable) return;
+            if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+                e.preventDefault();
+                next();
+            } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+                 e.preventDefault();
+                prev();
+            } else if (e.key.toUpperCase() === 'P') {
+                e.preventDefault();
+                togglePresenterWidget();
+            } else if (e.key.toUpperCase() === 'F') {
+                e.preventDefault();
+                toggleFullScreen();
+            }
+        });
+        
+        let hideTimeout;
+        document.body.addEventListener('mousemove', () => {
+            controlsContainer.classList.remove('hidden');
+            clearTimeout(hideTimeout);
+            hideTimeout = setTimeout(() => {
+                controlsContainer.classList.add('hidden');
+            }, 3000);
+        });
+        
+        // Init
+        createSlides();
+        goToSlide(0);
+
+    });
+    </script>
+</body>
+</html>
+
